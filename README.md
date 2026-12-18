@@ -11,7 +11,13 @@ A standalone .NET 10 Blazor WebAssembly example for the itek Track & Find **2TKF
 3. Try **Ring tag**, then **Stop**. Refresh the battery reading or press the physical button and watch the activity log. **GATT services** lists the characteristics the browser allowed this page to see.
 4. Disconnect when done. A tag's own firmware may sound a link-loss alarm. This demo doesn't configure that alarm.
 
-No hardware? **Try demo** runs a local simulation, including a simulated button press. It does not access a Bluetooth device. Neither mode tracks location or stores a history across reloads.
+No hardware? **Try demo** runs a local simulation. Ringing the simulated tag generates a sample battery notification. It does not access a Bluetooth device. Neither mode tracks location or stores a history across reloads.
+
+### Reading the battery
+
+**Notifications on** means the tag accepted a subscription. The firmware decides when to send updates. You can still refresh manually on readable tags, even if notifications are unavailable. The activity log distinguishes **Battery read** from **Battery notification**.
+
+**Raw** shows the bytes from the Battery Level characteristic in hexadecimal. For example, `0x64` is decimal 100, so the tag reports 100%. This is the tag's estimate, not a voltage measurement or independent capacity test. Unexpected values are logged with the raw data instead of being displayed as a percentage.
 
 ## Follow the interop
 
@@ -22,7 +28,7 @@ No hardware? **Try demo** runs a local simulation, including a simulated button 
 | Feature | Service / characteristic | Operation |
 | --- | --- | --- |
 | Immediate Alert | `1802 / 2A06` | Write `02` (high alert) or `00` (off), using the supported write mode |
-| Battery Level | `180F / 2A19` | Read one byte, 0–100% |
+| Battery Level | `180F / 2A19` | Read and subscribe when supported; show one byte as 0–100% and raw hex |
 | Button events | `FFE0 / FFE1` | Subscribe and show each notification in hex |
 
 The [FCC filing for OM-073](https://fccid.io/2AJ5Q-OM-073) identifies the model family, not its GATT protocol. The table describes the profiles this app looks for, **not a hardware-verified specification**. `FFE0 / FFE1` is a [related iTAG convention](https://lev.cx/2026/08/27/reverse-engineering-tesco-bluetooth-tracker), not a standard button profile. One notification doesn't necessarily mean one physical press. Unsupported controls stay disabled. The app also requests access to `1803`, `1804`, `180A`, and `FFF0` for inspection only. It never writes to Link Loss (`1803 / 2A06`).

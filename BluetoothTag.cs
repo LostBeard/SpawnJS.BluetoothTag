@@ -12,16 +12,20 @@ public sealed class BluetoothTag : IDisposable
     readonly BluetoothDevice device;
     readonly BluetoothRemoteGATTServer server;
     readonly List<BluetoothRemoteGATTCharacteristic> characteristics = [];
+    readonly List<Action> unsubscribe = [];
     BluetoothRemoteGATTCharacteristic? alert, battery, button;
-    bool disposed;
+    bool disposed, readingBattery;
+    byte[]? pendingBattery;
 
     public string Name => device.Name ?? "Unnamed tag";
     public bool Connected => !disposed && server.Connected;
     public bool CanRing => alert != null;
-    public bool CanReadBattery => battery != null;
+    public bool CanReadBattery { get; private set; }
+    public bool BatteryListening { get; private set; }
     public bool Listening { get; private set; }
     public List<string> Profile { get; } = [];
     public event Action? Disconnected;
+    public event Action<byte[]>? BatteryReceived;
     public event Action<string>? ButtonReceived;
     public event Action<string>? Warning;
 
@@ -99,18 +103,32 @@ public sealed class BluetoothTag : IDisposable
             foreach (var service in services) service.Dispose();
         }
 
-        if (button != null && Connected)
+        if (battery != null && Connected)
         {
-            button.OnCharacteristicValueChanged += OnButton;
-            try
-            {
-                await button.StartNotifications();
-                Listening = Connected;
-            }
-            catch (Exception ex) when (Connected)
-            {
-                Warning?.Invoke($"Button notifications unavailable: {ex.Message}");
-            }
+            using var properties = battery.Properties;
+            if (properties.Notify || properties.Indicate)
+                BatteryListening = await SubscribeAsync(battery, OnBattery, "Battery");
+        }
+        if (button != null && Connected)
+            Listening = await SubscribeAsync(button, OnButton, "Button");
+    }
+
+    async Task<bool> SubscribeAsync(BluetoothRemoteGATTCharacteristic item, Action handler, string name)
+    {
+        void Detach() => item.OnCharacteristicValueChanged -= handler;
+        item.OnCharacteristicValueChanged += handler;
+        unsubscribe.Add(Detach);
+        try
+        {
+            await item.StartNotifications();
+            return Connected;
+        }
+        catch (Exception ex) when (Connected)
+        {
+            Detach();
+            unsubscribe.Remove(Detach);
+            Warning?.Invoke($"{name} notifications unavailable: {ex.Message}");
+            return false;
         }
     }
 
@@ -131,17 +149,47 @@ public sealed class BluetoothTag : IDisposable
 
         // Never write Link Loss (1803), which also has an Alert Level (2A06).
         if (service == Uuid(Alert) && id == Uuid("2a06") && (p.Write || p.WriteWithoutResponse)) alert = item;
-        if (service == Uuid(Battery) && id == Uuid("2a19") && p.Read) battery = item;
+        if (service == Uuid(Battery) && id == Uuid("2a19"))
+        {
+            battery = item;
+            CanReadBattery = p.Read;
+        }
         if (service == Uuid(Button) && id == Uuid("ffe1") && (p.Notify || p.Indicate)) button = item;
     }
 
-    public async Task<int> ReadBatteryAsync()
+    public async Task<byte[]> ReadBatteryAsync()
     {
-        if (battery == null) throw new NotSupportedException("Battery level unavailable.");
-        using var data = await battery.ReadValue();
-        if (data.ByteLength == 0 || data.GetUint8(0) > 100)
-            throw new InvalidOperationException("The tag did not report a valid battery percentage.");
-        return data.GetUint8(0);
+        if (battery == null || !CanReadBattery) throw new NotSupportedException("Battery read unavailable.");
+        readingBattery = true;
+        try
+        {
+            using var data = await battery.ReadValue();
+            var bytes = data.ReadBytes();
+            // A successful read also fires characteristicvaluechanged just before
+            // it resolves. Suppress only that echo, not other updates during I/O.
+            if (pendingBattery != null && pendingBattery.SequenceEqual(bytes)) pendingBattery = null;
+            return bytes;
+        }
+        finally
+        {
+            readingBattery = false;
+            FlushBatteryEvent();
+        }
+    }
+
+    void OnBattery()
+    {
+        if (disposed) return;
+        FlushBatteryEvent();
+        pendingBattery = battery?.ValueBytes;
+        if (!readingBattery) FlushBatteryEvent();
+    }
+
+    void FlushBatteryEvent()
+    {
+        var bytes = pendingBattery;
+        pendingBattery = null;
+        if (!disposed && bytes != null) BatteryReceived?.Invoke(bytes);
     }
 
     public async Task SetAlertAsync(bool ring)
@@ -169,7 +217,8 @@ public sealed class BluetoothTag : IDisposable
         if (disposed) return;
         disposed = true;
         device.OnGATTServerDisconnected -= OnDisconnect;
-        if (button != null) button.OnCharacteristicValueChanged -= OnButton;
+        foreach (var detach in unsubscribe) detach();
+        unsubscribe.Clear();
         if (server.Connected) server.Disconnect();
         foreach (var item in characteristics) item.Dispose();
         server.Dispose();

@@ -91,9 +91,13 @@ h2 > svg, summary > svg:first-child { color: var(--blue); width: 22px; height: 2
 .metric { height: 54px; border-top: 1px solid #eaf0f6; gap: 10px; color: #475974; font-size: .94rem; }
 .metric strong { margin-left: auto; font-weight: 600; }
 .metric button { padding: 5px; margin-right: -5px; }
+.battery-info { display: flex; justify-content: space-between; gap: 10px; padding: 0 0 12px 30px; margin-top: -6px; font-size: .8rem; color: var(--muted); }
+.battery-info span:first-child { flex: none; }
+.battery-info code { color: #244786; overflow-wrap: anywhere; }
+.activity { display: flex; flex-direction: column; }
 .activity .text { margin-left: auto; font-weight: 500; margin-right: -11px; }
 .activity .text svg, .metric button svg { width: 16px; }
-.log { margin: 15px 0 10px; padding: 9px 16px; height: 170px; border-radius: 12px; background: #f6f8fc; overflow: auto; font-size: .87rem; color: #354760; }
+.log { flex-grow: 1; margin: 15px 0 10px; padding: 9px 16px; height: 170px; border-radius: 12px; background: #f6f8fc; overflow: auto; font-size: .87rem; color: #354760; }
 .entry { padding: 8px 0; gap: 14px; align-items: baseline; }
 .entry time { font-size: .8rem; color: #647691; }
 .entry span { position: relative; padding-left: 16px; overflow-wrap: anywhere; }

@@ -3,17 +3,19 @@ namespace SpawnJS.BluetoothTag.Pages;
 public partial class Home
 {
     static readonly List<string> DemoProfile =
-        ["1802 / 2A06  write without response", "180F / 2A19  read", "FFE0 / FFE1  notify"];
+        ["1802 / 2A06  write without response", "180F / 2A19  read, notify", "FFE0 / FFE1  notify"];
 
     readonly List<(string Time, string Text, string Kind)> entries = [];
     BluetoothTag? tag;
     bool supported, busy, connected, demo, ringing, disposed;
     string? error;
-    int? battery;
+    byte? battery;
+    string? rawBattery;
     int presses;
 
     bool CanRing => !busy && connected && (demo || tag?.CanRing == true);
     bool CanRead => connected && (demo || tag?.CanReadBattery == true);
+    bool BatteryLive => demo || tag?.BatteryListening == true;
     string Status => demo ? "Demo mode" : connected ? "Connected" :
         busy ? tag == null ? "Choose a tag…" : "Connecting…" : "Disconnected";
 
@@ -40,9 +42,8 @@ public partial class Home
     {
         error = null;
         demo = connected = true;
-        battery = 86;
         Log("Demo started. All tag events are simulated.", "ok");
-        Log("Battery: 86% · Listening for button events.");
+        ShowBattery([86], "read");
     }
 
     async Task Connect()
@@ -56,6 +57,7 @@ public partial class Home
             if (disposed) { tag.Dispose(); return; }
             tag.Disconnected += LostConnection;
             tag.ButtonReceived += ButtonEvent;
+            tag.BatteryReceived += BatteryEvent;
             tag.Warning += message => Log(message, "warn");
             Log($"Connecting to {tag.Name}…");
             StateHasChanged();
@@ -66,6 +68,7 @@ public partial class Home
             Log($"Connected to {tag.Name}.", "ok");
             if (!tag.CanRing) Log("No writable Immediate Alert characteristic.", "warn");
             if (tag.Listening) Log("Listening for button events on FFE1.");
+            if (tag.BatteryListening) Log("Listening for battery notifications on 2A19.");
             if (CanRead) await ReadBattery();
         }
         catch (Exception ex) when (tag == null && (ex.Message.Contains("NotFoundError") ||
@@ -91,12 +94,25 @@ public partial class Home
     {
         try
         {
-            var value = demo ? 86 : await tag!.ReadBatteryAsync();
-            if (!connected) return;
-            battery = value;
-            Log($"Battery level: {battery}% (2A19).");
+            byte[] bytes = demo ? [battery ?? 86] : await tag!.ReadBatteryAsync();
+            if (connected) ShowBattery(bytes, "read");
         }
         catch (Exception ex) { Log($"Battery read failed: {ex.Message}", "warn"); }
+    }
+
+    void BatteryEvent(byte[] bytes)
+    {
+        ShowBattery(bytes, "notification");
+        StateHasChanged();
+    }
+
+    void ShowBattery(byte[] bytes, string source)
+    {
+        rawBattery = bytes.Length == 0 ? "empty" : $"0x{Convert.ToHexString(bytes)}";
+        battery = bytes is [<= 100] ? bytes[0] : null;
+        var level = battery.HasValue ? $"{battery}%" : "invalid level";
+        Log($"{(demo ? "Demo: " : "")}Battery {source}: {level} (2A19 → {rawBattery}).",
+            battery.HasValue ? "" : "warn");
     }
 
     async Task Refresh()
@@ -116,6 +132,7 @@ public partial class Home
             if (!connected) return;
             ringing = ring;
             Log((demo ? "Demo: " : "") + (ring ? "Ring command sent (2A06 ← 02)." : "Stop command sent (2A06 ← 00)."), "ok");
+            if (demo && ring && battery is > 0) BatteryEvent([(byte)(battery.Value - 1)]);
         }
         catch (Exception ex) { Fail("Alert command failed.", ex); }
         finally { busy = false; }
@@ -149,6 +166,7 @@ public partial class Home
         tag = null;
         connected = demo = ringing = false;
         battery = null;
+        rawBattery = null;
         presses = 0;
         error = null;
     }

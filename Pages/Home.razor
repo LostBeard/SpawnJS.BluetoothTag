@@ -56,9 +56,16 @@
                 <button class="outline" disabled="@(!CanRing)" @onclick="() => SetAlert(false)"><Icon Name="stop" />Stop</button>
             </div>
             <div class="metric"><Icon Name="battery" />Battery level
-                <strong>@(battery != null ? $"{battery}%" : connected && !CanRead ? "Unavailable" : "—")</strong>
+                <strong aria-live="polite">@(battery != null ? $"{battery}%" : connected && !CanRead && !BatteryLive ? "Unavailable" : "—")</strong>
                 <button class="text" disabled="@(!CanRead || busy)" aria-label="Refresh battery" title="Refresh battery" @onclick="Refresh"><Icon Name="refresh" /></button>
             </div>
+            @if (connected && (CanRead || BatteryLive))
+            {
+                <div class="battery-info">
+                    <span>@(demo ? "Simulated" : BatteryLive ? "Notifications on" : "Manual refresh")</span>
+                    <span>Raw <code>@(rawBattery ?? "—")</code></span>
+                </div>
+            }
             <div class="metric"><Icon Name="button" />Button events
                 <strong aria-live="polite">@(!connected ? "—" : demo || tag?.Listening == true ? presses.ToString() : "Unavailable")</strong>
             </div>
