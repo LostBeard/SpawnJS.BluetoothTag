@@ -153,26 +153,6 @@ public partial class Home
         Reset();
     }
 
-    async Task SilentDisconnect()
-    {
-        if (!CanRing || tag == null) return;
-
-        // Send Immediate Alert Off even when the tag is idle. This does not
-        // change the firmware's separate link-loss alarm policy.
-        await SetAlert(false);
-        if (!connected || error != null) return;
-
-        busy = true;
-        try
-        {
-            Log("Silent disconnect: waiting 500 ms after Stop.");
-            StateHasChanged();
-            await Task.Delay(500);
-            if (connected) await Disconnect();
-        }
-        finally { busy = false; }
-    }
-
     void LostConnection()
     {
         Reset();

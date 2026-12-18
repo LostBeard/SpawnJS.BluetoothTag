@@ -2,18 +2,22 @@
 
 [Open the Web Bluetooth demo](https://lostbeard.github.io/SpawnJS.BluetoothTag/) · [SpawnDev.SpawnJS](https://github.com/LostBeard/SpawnDev.SpawnJS)
 
-A standalone .NET 10 Blazor WebAssembly example for the itek Track & Find **2TKF-12/0336**. The browser talks directly to the tag over Bluetooth Low Energy. All app interop is in C# through SpawnJS. No app-specific JavaScript bridge, server, account, or location permission is required.
+A standalone .NET 10 Blazor WebAssembly example for the itek Track & Find **2TKF-12/0336** ([FCC ID 2AJ5Q-OM-073](https://fccid.io/2AJ5Q-OM-073)). The browser talks directly to the tag over Bluetooth Low Energy. All app interop is in C# through SpawnJS. No app-specific JavaScript bridge, server, account, or location permission is required.
 
 ## Try it
 
 1. Use Chrome or Edge on a supported Bluetooth-equipped computer, or Chrome on Android. Enable Bluetooth, power on your tag, and disconnect it from other apps.
 2. Click **Connect tag** and choose your own tracker. The picker can show unrelated devices because tag names and advertised services vary.
 3. Try **Ring tag**, then **Stop**. Refresh the battery reading or press the physical button and watch the activity log. **GATT services** lists the characteristics the browser allowed this page to see.
-4. Choose **Disconnect** when done, or try **Silent disconnect** on tags with a writable Immediate Alert characteristic.
-
-**Silent disconnect** is experimental. It sends Stop (`1802 / 2A06 ← 00`) even if the tag is idle, waits 500 ms, then disconnects. If the write fails, the app leaves the connection open so you can retry or disconnect normally. The tag may still beep: this does not disable its link-loss alarm. Closing or leaving the page does not run this sequence.
+4. Click **Disconnect** when done. If the tag beeps, **press its physical button once** to silence it.
 
 No hardware? **Try demo** runs a local simulation. Ringing the simulated tag generates a sample battery notification. It does not access a Bluetooth device. Neither mode tracks location or stores a history across reloads.
+
+### Why does the tag beep after disconnecting?
+
+The itek 2TKF-12/0336 tested with TagLink appeared as `iTAG` and beeped when the Bluetooth connection ended, both after clicking **Disconnect** and after navigating away. **Stop** controls the ring started by **Ring tag**. Sending Stop and waiting 500 ms before disconnecting did not prevent the separate link-loss alarm.
+
+The browser did not expose a Link Loss service (`1803`) for this tag, so TagLink has no confirmed way to disable that alarm. Other firmware versions may behave differently.
 
 ### Reading the battery
 
@@ -33,7 +37,7 @@ No hardware? **Try demo** runs a local simulation. Ringing the simulated tag gen
 | Battery Level | `180F / 2A19` | Read and subscribe when supported; show one byte as 0–100% and raw hex |
 | Button events | `FFE0 / FFE1` | Subscribe and show each notification in hex |
 
-The [FCC filing for OM-073](https://fccid.io/2AJ5Q-OM-073) identifies the model family, not its GATT protocol. The table describes the profiles this app looks for, **not a hardware-verified specification**. `FFE0 / FFE1` is a [related iTAG convention](https://lev.cx/2026/08/27/reverse-engineering-tesco-bluetooth-tracker), not a standard button profile. One notification doesn't necessarily mean one physical press. Unsupported controls stay disabled. The app also requests access to `1803`, `1804`, `180A`, and `FFF0` for inspection only. It never writes to Link Loss (`1803 / 2A06`).
+The tested tag exposed all three characteristics above. Ringing and battery reads were confirmed on hardware. `FFE0 / FFE1` is a [related iTAG convention](https://lev.cx/2026/08/27/reverse-engineering-tesco-bluetooth-tracker), not a standard button profile. One notification doesn't necessarily mean one physical press. Unsupported controls stay disabled. The app also requests access to `1803`, `1804`, `180A`, and `FFF0` for inspection only. It never writes to Link Loss (`1803 / 2A06`).
 
 If your tag behaves differently, include its model, browser, OS, and the **GATT services** lines when [reporting an issue](https://github.com/LostBeard/SpawnJS.BluetoothTag/issues). Omit personal device names and identifiers.
 

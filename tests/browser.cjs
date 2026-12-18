@@ -14,11 +14,7 @@ function installBluetooth() {
     });
     const alert = {
         uuid: uuid('2a06'), properties: { writeWithoutResponse: true },
-        async writeValueWithoutResponse(data) {
-            if (window.rejectStop && data[0] === 0) throw Error('Stop rejected');
-            window.writes.push([...data]);
-            window.lastWrite = performance.now();
-        },
+        async writeValueWithoutResponse(data) { window.writes.push([...data]); },
         async writeValueWithResponse(data) { window.writes.push(['ack', ...data]); }
     };
     const battery = Object.assign(new EventTarget(), {
@@ -61,7 +57,6 @@ function installBluetooth() {
                 return [service('1802', alert), service('180f', battery), service('ffe0', button), linkLoss];
             },
             disconnect() {
-                window.delayAfterWrite = performance.now() - window.lastWrite;
                 this.connected = battery.active = false;
                 device.dispatchEvent(new Event('gattserverdisconnected'));
             }
@@ -161,20 +156,10 @@ async function test(browser) {
         assert.equal(await notifications.count(), 3);
         await click('Ring tag');
         await click('Stop');
-        assert.deepEqual(await page.evaluate(() => window.writes), [[2], [0]]);
-        await page.evaluate(() => window.rejectStop = true);
-        await click('Silent disconnect');
-        await see('Alert command failed.');
-        await see('Connected');
-        await page.evaluate(() => window.rejectStop = false);
-        await click('Silent disconnect');
-        await see('Silent disconnect: waiting 500 ms after Stop.');
-        assert.ok(await button('Disconnect').isDisabled());
-        assert.ok(await button('Ring tag').isDisabled());
+        assert.equal(await page.getByRole('button', { name: /disconnect/i }).count(), 1);
+        await click('Disconnect');
         await see('Disconnected');
-        assert.deepEqual(await page.evaluate(() => window.writes), [[2], [0], [0]]);
-        // Allow a few milliseconds for browser clock precision.
-        assert.ok(await page.evaluate(() => window.delayAfterWrite >= 490));
+        assert.deepEqual(await page.evaluate(() => window.writes), [[2], [0]]);
         await click('Connect tag');
         await see('54%');
         await page.evaluate(() => { window.drop(); window.ack = true; });
@@ -204,7 +189,6 @@ async function test(browser) {
         await see('45%');
         await see('0x2D');
         assert.ok(await button('Ring tag').isDisabled());
-        assert.equal(await button('Silent disconnect').count(), 0);
         await click('Disconnect');
         await page.evaluate(() => { window.rejectBattery = false; window.batteryProperties = { read: true }; });
         await click('Connect tag');
