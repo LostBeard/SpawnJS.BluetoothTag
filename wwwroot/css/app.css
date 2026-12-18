@@ -27,7 +27,9 @@ button, .source {
     transition: background .15s, color .15s;
 }
 button:disabled { cursor: not-allowed; color: #78879c; background: #f4f6fa; border-color: #e7ebf2; box-shadow: none; }
-:focus-visible { outline: 3px solid #4e84ff; outline-offset: 3px; }
+:focus-visible:not(h1) { outline: 3px solid #4e84ff; outline-offset: 3px; }
+/* Blazor focuses the page heading on initial navigation. */
+h1:focus { outline: none; }
 .primary { background: var(--blue); color: white; box-shadow: 0 3px 8px #1244bb26; }
 .primary:hover:enabled { background: #174bd3; }
 .outline, .source { background: white; border-color: #cdd6e4; box-shadow: 0 1px 2px #192a4810; }
