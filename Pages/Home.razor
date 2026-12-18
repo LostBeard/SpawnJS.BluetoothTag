@@ -29,6 +29,13 @@
                     }
                     else
                     {
+                        @if (tag?.CanRing == true)
+                        {
+                            <button class="outline" disabled="@busy" @onclick="SilentDisconnect"
+                                    aria-label="Silent disconnect" title="Send Stop, wait 500 ms, then disconnect. The tag may still beep.">
+                                <span>Silent disconnect<br /><small>Experimental</small></span>
+                            </button>
+                        }
                         <strong class="name">@tag?.Name</strong>
                     }
                 }

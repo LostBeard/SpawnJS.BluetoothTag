@@ -9,7 +9,9 @@ A standalone .NET 10 Blazor WebAssembly example for the itek Track & Find **2TKF
 1. Use Chrome or Edge on a supported Bluetooth-equipped computer, or Chrome on Android. Enable Bluetooth, power on your tag, and disconnect it from other apps.
 2. Click **Connect tag** and choose your own tracker. The picker can show unrelated devices because tag names and advertised services vary.
 3. Try **Ring tag**, then **Stop**. Refresh the battery reading or press the physical button and watch the activity log. **GATT services** lists the characteristics the browser allowed this page to see.
-4. Disconnect when done. A tag's own firmware may sound a link-loss alarm. This demo doesn't configure that alarm.
+4. Choose **Disconnect** when done, or try **Silent disconnect** on tags with a writable Immediate Alert characteristic.
+
+**Silent disconnect** is experimental. It sends Stop (`1802 / 2A06 ← 00`) even if the tag is idle, waits 500 ms, then disconnects. If the write fails, the app leaves the connection open so you can retry or disconnect normally. The tag may still beep: this does not disable its link-loss alarm. Closing or leaving the page does not run this sequence.
 
 No hardware? **Try demo** runs a local simulation. Ringing the simulated tag generates a sample battery notification. It does not access a Bluetooth device. Neither mode tracks location or stores a history across reloads.
 
