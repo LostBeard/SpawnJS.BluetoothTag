@@ -1,0 +1,47 @@
+# TagLink
+
+[Open the Web Bluetooth demo](https://lostbeard.github.io/SpawnJS.BluetoothTag/) · [SpawnDev.SpawnJS](https://github.com/LostBeard/SpawnDev.SpawnJS)
+
+A standalone .NET 10 Blazor WebAssembly example for the itek Track & Find **2TKF-12/0336**. The browser talks directly to the tag over Bluetooth Low Energy. All app interop is in C# through SpawnJS. No app-specific JavaScript bridge, server, account, or location permission is required.
+
+## Try it
+
+1. Use Chrome or Edge on a supported Bluetooth-equipped computer, or Chrome on Android. Enable Bluetooth, power on your tag, and disconnect it from other apps.
+2. Click **Connect tag** and choose your own tracker. The picker can show unrelated devices because tag names and advertised services vary.
+3. Try **Ring tag**, then **Stop**. Refresh the battery reading or press the physical button and watch the activity log. **GATT services** lists the characteristics the browser allowed this page to see.
+4. Disconnect when done. A tag's own firmware may sound a link-loss alarm. This demo doesn't configure that alarm.
+
+No hardware? **Try demo** runs a local simulation, including a simulated button press. It does not access a Bluetooth device. Neither mode tracks location or stores a history across reloads.
+
+## Follow the interop
+
+- [Program.cs](Program.cs) registers `AddSpawnJSRuntime` and starts the Blazor host with `SpawnJSRunAsync`.
+- [BluetoothTag.cs](BluetoothTag.cs) calls `Navigator.Bluetooth.RequestDevice` from a user gesture, connects to the GATT server, and inspects characteristic properties. `JSRef.CallAsync<T[]>` provides the zero-argument discovery methods. The rest uses typed SpawnJS objects, including `DataView` for reads and `Uint8Array` for writes.
+- [Home.razor.cs](Pages/Home.razor.cs) handles user actions and events. Disconnecting detaches event listeners and releases the JS object handles. Reconnecting discovers fresh characteristics.
+
+| Feature | Service / characteristic | Operation |
+| --- | --- | --- |
+| Immediate Alert | `1802 / 2A06` | Write `02` (high alert) or `00` (off), using the supported write mode |
+| Battery Level | `180F / 2A19` | Read one byte, 0–100% |
+| Button events | `FFE0 / FFE1` | Subscribe and show each notification in hex |
+
+The [FCC filing for OM-073](https://fccid.io/2AJ5Q-OM-073) identifies the model family, not its GATT protocol. The table describes the profiles this app looks for, **not a hardware-verified specification**. `FFE0 / FFE1` is a [related iTAG convention](https://lev.cx/2026/08/27/reverse-engineering-tesco-bluetooth-tracker), not a standard button profile. One notification doesn't necessarily mean one physical press. Unsupported controls stay disabled. The app also requests access to `1803`, `1804`, `180A`, and `FFF0` for inspection only. It never writes to Link Loss (`1803 / 2A06`).
+
+If your tag behaves differently, include its model, browser, OS, and the **GATT services** lines when [reporting an issue](https://github.com/LostBeard/SpawnJS.BluetoothTag/issues). Omit personal device names and identifiers.
+
+## Run locally
+
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run `dotnet run --launch-profile http` and open [localhost:5177](http://localhost:5177/). Web Bluetooth requires a secure context: localhost works, but a plain HTTP LAN address does not.
+
+To exercise the trimmed build against a fake `navigator.bluetooth` in Chromium:
+
+```sh
+dotnet publish -c Release
+npm install --no-save --no-package-lock playwright
+npx playwright install chromium
+node tests/browser.cjs
+```
+
+The browser test runs the real WASM app, including SpawnJS marshalling, against a simulated peripheral. It also accepts a deployed URL (with trailing slash) as its first argument. Set `BROWSER_CHANNEL=msedge` to use an installed Edge instead of bundled Chromium.
+
+[GitHub Actions](.github/workflows/pages.yml) publishes `main` to GitHub Pages, setting the base path from Pages configuration. For a fork, choose **GitHub Actions** as the Pages source.

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -10 340 294">
+  <defs>
+    <linearGradient id="body" x2=".85" y2="1">
+      <stop stop-color="#525965"/><stop offset=".45" stop-color="#30353e"/><stop offset="1" stop-color="#171a21"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".6" y2="1">
+      <stop stop-color="#9299a1"/><stop offset=".45" stop-color="#555d68"/><stop offset="1" stop-color="#0d111a"/>
+    </linearGradient>
+    <linearGradient id="steel" x1=".1" x2=".8" y2="1">
+      <stop stop-color="#636e80"/><stop offset=".18" stop-color="#f9fcff"/><stop offset=".38" stop-color="#939eae"/>
+      <stop offset=".53" stop-color="#e5eaf0"/><stop offset=".76" stop-color="#63697b"/><stop offset="1" stop-color="#f0f6ff"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="220%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <mask id="hole">
+      <rect width="340" height="280" fill="white"/>
+      <circle cx="237" cy="86" r="10" fill="black"/>
+    </mask>
+    <g id="speaker">
+      <circle r="2.4" cy="1" fill="#555964"/>
+      <circle r="2.4" fill="#10131b"/>
+    </g>
+  </defs>
+  <g transform="rotate(-16 170 140)">
+    <rect x="86" y="78" width="182" height="178" rx="41" filter="url(#shadow)" fill="#152748" opacity=".28"/>
+    <circle cx="271" cy="61" r="38" stroke="#505765" stroke-width="8" fill="none"/>
+    <circle cx="271" cy="60" r="38" stroke="url(#steel)" stroke-width="6.5" fill="none"/>
+    <circle cx="271" cy="60" r="40" stroke="#fff" stroke-width="1" fill="none" opacity=".85"/>
+    <g mask="url(#hole)">
+      <rect x="75" y="65" width="190" height="184" rx="39" fill="#10131a"/>
+      <rect x="74" y="61" width="190" height="184" rx="39" fill="url(#rim)"/>
+      <rect x="74" y="60" width="190" height="183" rx="39" fill="#11151c"/>
+      <rect x="73" y="57" width="190" height="182" rx="39" fill="url(#body)" stroke="url(#rim)" stroke-width="2"/>
+      <rect x="76" y="60" width="184" height="176" rx="36" fill="none" stroke="#fff" opacity=".065"/>
+      <circle cx="237" cy="86" r="13" stroke="#666e79" fill="#080c12"/>
+      <circle cx="168" cy="147" r="52" stroke="#ffffff" stroke-opacity=".16" stroke-width="1.6" fill="#11141b"/>
+      <circle cx="168" cy="146" r="49.5" stroke="url(#rim)" stroke-width="1.4" fill="url(#body)"/>
+      <text x="166" y="155" text-anchor="middle" font-size="31" font-weight="bold" font-family="Arial,sans-serif" fill="#dadde3" letter-spacing="-1.7">itek</text>
+      <circle cx="168" cy="79" r="4.5" fill="#191d27"/>
+      <circle cx="168" cy="79" r="2.6" fill="#75baff"/>
+      <use href="#speaker" x="152" y="218"/><use href="#speaker" x="160" y="218"/>
+      <use href="#speaker" x="168" y="218"/><use href="#speaker" x="176" y="218"/><use href="#speaker" x="184" y="218"/>
+      <rect x="75" y="59" width="186" height="177" rx="38" opacity=".085" filter="url(#grain)"/>
+    </g>
+    <path d="M234 87C222 58 238 24 267 22" stroke="#111722" stroke-width="10" fill="none" opacity=".45"/>
+    <path d="M235 87C224 57 238 25 267 22" stroke="url(#steel)" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path d="M233 85Q220 33 266 21" stroke="white" stroke-width="1.2" fill="none"/>
+  </g>
+</svg>

@@ -1,0 +1,104 @@
+﻿@page "/"
+@implements IDisposable
+@inject SpawnDev.SpawnJS.SpawnJSRuntime JS
+
+<header>
+    <nav class="wrap" aria-label="TagLink">
+        <div class="brand"><img src="mark.svg" alt="" />TagLink</div>
+        <span class="subtitle">Web Bluetooth demo</span>
+        <button class="text" @onclick="ShowHelp"><Icon Name="help" />How to connect</button>
+        <a class="source" href="https://github.com/LostBeard/SpawnJS.BluetoothTag" aria-label="Source on GitHub">
+            <Icon Name="source" /><span>GitHub</span>
+        </a>
+    </nav>
+</header>
+<main class="wrap">
+    <section class="hero panel @(ringing ? "ringing" : "")" aria-label="Tracker">
+        <div class="art" aria-hidden="true"><div class="waves"></div><img src="tag.svg" alt="" /></div>
+        <div class="identity">
+            <div class="status @(demo ? "simulated" : connected ? "online" : "")" role="status">@Status</div>
+            <h1>itek Track &amp; Find</h1>
+            <div class="model"><code>2TKF-12/0336</code><span>Bluetooth Low Energy</span></div>
+            <div class="actions">
+                @if (connected)
+                {
+                    <button class="outline" disabled="@busy" @onclick="Disconnect"><Icon Name="close" />@(demo ? "Exit demo" : "Disconnect")</button>
+                    @if (demo)
+                    {
+                        <button class="outline" @onclick='() => ButtonEvent("01")'><Icon Name="button" />Simulate press</button>
+                    }
+                    else
+                    {
+                        <strong class="name">@tag?.Name</strong>
+                    }
+                }
+                else
+                {
+                    <button class="primary" disabled="@(!supported || busy)" @onclick="Connect"><Icon Name="bluetooth" />Connect tag</button>
+                    <button class="outline" disabled="@busy" @onclick="StartDemo"><Icon Name="play" />Try demo</button>
+                }
+            </div>
+        </div>
+    </section>
+    @if (!supported && !demo)
+    {
+        <p class="notice">Web Bluetooth is unavailable. Open this page over HTTPS in Chrome or Edge on a supported device, or try the demo.</p>
+    }
+    @if (error != null)
+    {
+        <p class="notice" role="alert">@error</p>
+    }
+    <div class="grid">
+        <section class="panel controls">
+            <h2><Icon Name="sliders" />Tag controls</h2>
+            <div class="actions">
+                <button class="primary" disabled="@(!CanRing || ringing)" @onclick="() => SetAlert(true)"><Icon Name="bell" />@(ringing ? "Ringing…" : "Ring tag")</button>
+                <button class="outline" disabled="@(!CanRing)" @onclick="() => SetAlert(false)"><Icon Name="stop" />Stop</button>
+            </div>
+            <div class="metric"><Icon Name="battery" />Battery level
+                <strong>@(battery != null ? $"{battery}%" : connected && !CanRead ? "Unavailable" : "—")</strong>
+                <button class="text" disabled="@(!CanRead || busy)" aria-label="Refresh battery" title="Refresh battery" @onclick="Refresh"><Icon Name="refresh" /></button>
+            </div>
+            <div class="metric"><Icon Name="button" />Button events
+                <strong aria-live="polite">@(!connected ? "—" : demo || tag?.Listening == true ? presses.ToString() : "Unavailable")</strong>
+            </div>
+        </section>
+        <section class="panel activity">
+            <h2><Icon Name="activity" />Activity log
+                <button class="text" disabled="@(entries.Count == 0)" @onclick="entries.Clear" aria-label="Clear log"><Icon Name="clear" />Clear</button>
+            </h2>
+            <div class="log" role="log" aria-label="Bluetooth events" tabindex="0">
+                @foreach (var entry in entries)
+                {
+                    <div class="entry @entry.Kind"><time>@entry.Time</time><span>@entry.Text</span></div>
+                }
+                @if (entries.Count == 0) { <p>No events yet.</p> }
+            </div>
+        </section>
+    </div>
+    <details class="panel services">
+        <summary><Icon Name="layers" />GATT services <Icon Name="chevron" /></summary>
+        @if (!connected)
+        {
+            <p>Connect a tag to inspect the services and characteristics shared with this site. The demo shows an example profile.</p>
+        }
+        else
+        {
+            <p>@(demo ? "Simulated profile" : "Browser-authorized profile") · Service / characteristic and access</p>
+            @foreach (var line in (demo ? DemoProfile : tag!.Profile)) { <code>@line</code> }
+        }
+        <a href="https://github.com/LostBeard/SpawnJS.BluetoothTag/blob/main/BluetoothTag.cs">View the SpawnJS implementation <Icon Name="link" /></a>
+    </details>
+    <footer>Built with <a href="https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor">Blazor WebAssembly</a> and <a href="https://github.com/LostBeard/SpawnDev.SpawnJS">SpawnDev.SpawnJS</a></footer>
+</main>
+<dialog id="help" aria-labelledby="help-title">
+    <form method="dialog"><button class="text" aria-label="Close"><Icon Name="close" /></button></form>
+    <h2 id="help-title">How to connect</h2>
+    <ol>
+        <li>Enable Bluetooth and open this page in Chrome or Edge on a supported computer, or Chrome on Android.</li>
+        <li>Power on your tag and keep it nearby. Disconnect it from any phone app or other tab first.</li>
+        <li>Click <b>Connect tag</b>. The browser lists nearby devices, including unrelated ones. Choose only your own tracker.</li>
+        <li>Try <b>Ring tag</b>, then <b>Stop</b>. Press the physical button to check for events. Features depend on the tag’s firmware.</li>
+    </ol>
+    <p>No tag? <b>Try demo</b> simulates a session without using Bluetooth. No location data is collected.</p>
+</dialog>

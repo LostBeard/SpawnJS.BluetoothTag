@@ -1,0 +1,42 @@
+name: Publish TagLink
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Publish for the Pages base path
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          dotnet publish -c Release -o "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site/wwwroot"
+          sed -i "s|<base href=\"/\"|<base href=\"${BASE_PATH%/}/\"|" index.html
+          touch .nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site/wwwroot
+      - id: deployment
+        uses: actions/deploy-pages@v4
