@@ -71,9 +71,8 @@ public sealed class BluetoothTag : IDisposable
             return;
         }
 
-        // The typed plural methods require a UUID. Use SpawnJS's zero-argument
-        // call to enumerate just the services the browser granted this origin.
-        var services = await server.JSRef!.CallAsync<BluetoothRemoteGATTService[]>("getPrimaryServices");
+        // Zero-argument overloads enumerate only the services this origin was granted.
+        var services = await server.GetPrimaryServices();
         try
         {
             foreach (var service in services)
@@ -83,7 +82,7 @@ public sealed class BluetoothTag : IDisposable
                 if (!Services.Any(s => Uuid(s) == id)) continue;
                 try
                 {
-                    var items = await service.JSRef!.CallAsync<BluetoothRemoteGATTCharacteristic[]>("getCharacteristics");
+                    var items = await service.GetCharacteristics();
                     if (disposed)
                     {
                         foreach (var item in items) item.Dispose();
@@ -195,7 +194,7 @@ public sealed class BluetoothTag : IDisposable
     public async Task SetAlertAsync(bool ring)
     {
         if (alert == null) throw new NotSupportedException("Immediate Alert unavailable.");
-        using var value = new Uint8Array(new byte[] { ring ? (byte)2 : (byte)0 });
+        var value = new byte[] { ring ? (byte)2 : (byte)0 };
         using var properties = alert.Properties;
         if (properties.WriteWithoutResponse) await alert.WriteValueWithoutResponse(value);
         else await alert.WriteValueWithResponse(value);

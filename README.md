@@ -28,7 +28,7 @@ The browser did not expose a Link Loss service (`1803`) for this tag, so TagLink
 ## Follow the interop
 
 - [Program.cs](Program.cs) registers `AddSpawnJSRuntime` and starts the Blazor host with `SpawnJSRunAsync`.
-- [BluetoothTag.cs](BluetoothTag.cs) calls `Navigator.Bluetooth.RequestDevice` from a user gesture, connects to the GATT server, and inspects characteristic properties. `JSRef.CallAsync<T[]>` provides the zero-argument discovery methods. The rest uses typed SpawnJS objects, including `DataView` for reads and `Uint8Array` for writes.
+- [BluetoothTag.cs](BluetoothTag.cs) calls `Navigator.Bluetooth.RequestDevice` from a user gesture, connects to the GATT server, and inspects characteristic properties. Discovery uses the zero-argument `GetPrimaryServices` and `GetCharacteristics` methods. Reads and writes use typed SpawnJS object `Uint8Array` or .NET `byte[]`.
 - [Home.razor.cs](Pages/Home.razor.cs) handles user actions and events. Disconnecting detaches event listeners and releases the JS object handles. Reconnecting discovers fresh characteristics.
 
 | Feature | Service / characteristic | Operation |
